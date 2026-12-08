@@ -9,6 +9,7 @@ import {
   type Problem, type ProblemDay, type Step, type StepAnswer, type StepEvent,
 } from "@/lib/learn/problems";
 import { addDays } from "@/lib/dates";
+import { numericChoices } from "@/lib/learn/problems/choices";
 import { FigureView } from "./FigureView";
 import { Rich } from "./Rich";
 import type { LearnStore } from "./useLearnStore";
@@ -145,10 +146,12 @@ function ActiveStep({ step, index, total, hinted, tries, onEvent }: {
     if (r.status === "incorrect") {
       setMsg({ tone: "wrong", text: r.message || "Not quite. Try again, or take the hint." });
       if (answer.kind === "choice") setWrongPicks((w) => [...w, answer.id]);
+      if (answer.kind === "numeric") setWrongPicks((w) => [...w, answer.text]);
       if (answer.kind === "amc") setWrongPicks((w) => [...w, answer.index]);
     }
   };
   const i = step.input;
+  const picks = useMemo(() => numericChoices(step), [step]);
 
   return (
     <div className="step-panel card-in border-[var(--dom)] bg-[color-mix(in_srgb,var(--dom)_4%,white)]">
@@ -156,12 +159,20 @@ function ActiveStep({ step, index, total, hinted, tries, onEvent }: {
       <p className="prose-card mt-1"><Rich text={step.prompt} /></p>
 
       <div className="mt-3">
-        {i.kind === "numeric" && (
-          <div className="flex items-center gap-3">
-            <input className="answer-input max-w-56 focus:!border-[var(--dom)]" inputMode="text" autoComplete="off" spellCheck={false} aria-label={`Answer for step ${index + 1}`} placeholder="Answer"
-              value={(answer as { text: string }).text} onChange={(e) => { setAnswer({ kind: "numeric", text: e.target.value }); setMsg(null); }}
-              onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); submit(); } }} />
-            {i.unit && <span className="text-lg text-muted">{i.unit}</span>}
+        {i.kind === "numeric" && picks && (
+          <div role="radiogroup" aria-label={`Answer for step ${index + 1}`} className="grid grid-cols-2 gap-2">
+            {picks.map((v) => {
+              const on = answer.kind === "numeric" && answer.text === v;
+              const ruledOut = wrongPicks.includes(v);
+              return (
+                <button key={v} type="button" role="radio" aria-checked={on} disabled={ruledOut}
+                  className={`amc-choice ${ruledOut ? "line-through opacity-40" : ""}`}
+                  onClick={() => { setAnswer({ kind: "numeric", text: v }); setMsg(null); }}>
+                  <span className="prose-card"><Rich text={valueTex(v)} /></span>
+                  {i.unit && <span className="text-sm text-muted">{i.unit}</span>}
+                </button>
+              );
+            })}
           </div>
         )}
         {i.kind === "choice" && (
