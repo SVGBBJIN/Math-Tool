@@ -51,7 +51,6 @@ export function ScrollFeed({ store, today, mapHref, banner }: { store: LearnStor
 
   const [pages, setPages] = useState<Page[] | null>(null);
   const [answered, setAnswered] = useState<Set<string>>(() => new Set());
-  const [skipped, setSkipped] = useState(false);
   const retried = useRef(new Set<string>());
   const exhausted = useRef(false);
   const bonus = useRef(0);
@@ -73,9 +72,8 @@ export function ScrollFeed({ store, today, mapHref, banner }: { store: LearnStor
 
   const isComplete = useCallback((p: Page) => {
     if (p.kind === "card") return answered.has(p.id);
-    if (p.kind === "problem") return problemDone || skipped;
-    return true;
-  }, [answered, problemDone, skipped]);
+        return true;
+  }, [answered]);
 
   const firstOpen = pages ? pages.findIndex((p) => !isComplete(p)) : -1;
   const visible = pages ? pages.slice(0, firstOpen === -1 ? pages.length : firstOpen + 1) : [];
@@ -195,11 +193,7 @@ export function ScrollFeed({ store, today, mapHref, banner }: { store: LearnStor
               {page.kind === "problem" && (
                 <>
                   <DailyProblemView store={store} today={today} />
-                  {!done && (
-                    <button type="button" className="mx-auto mt-4 block text-sm font-bold text-white/80 underline decoration-white/40 underline-offset-4 hover:text-white" onClick={() => { setSkipped(true); next(page.id); }}>
-                      Skip for now
-                    </button>
-                  )}
+                  {!problemDone && <p className="mt-4 text-center text-sm font-bold text-white/80">Not feeling it? Just keep scrolling ↓</p>}
                 </>
               )}
 
@@ -232,7 +226,7 @@ export function ScrollFeed({ store, today, mapHref, banner }: { store: LearnStor
               )}
             </div>
 
-            {done && k < visible.length - 1 && (k === visible.length - 2 || page.kind === "problem") && (
+            {done && k < visible.length - 1 && k === visible.length - 2 && page.kind !== "problem" && (
               <button type="button" className="swipe-hint" onClick={() => next(page.id)} aria-label="Next page">
                 <span aria-hidden>Swipe up</span><span aria-hidden className="swipe-arrow">↑</span>
               </button>
