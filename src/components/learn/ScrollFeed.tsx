@@ -17,7 +17,6 @@ import type { Role, Slot } from "@/lib/learn/state";
 import type { CardResult } from "@/lib/learn/record";
 import { CardView } from "./CardView";
 import { DailyProblemView } from "./DailyProblemView";
-import { ProgressSummary } from "./ProgressSummary";
 import { recordCard, tagMiss } from "./practice";
 import type { LearnStore } from "./useLearnStore";
 
@@ -47,6 +46,7 @@ function streakOf(dates: Set<string>, today: string) {
 
 export function ScrollFeed({ store, today, mapHref, banner }: { store: LearnStore; today: string; mapHref: string; banner?: React.ReactNode }) {
   const { state, update } = store;
+  const base = mapHref.replace(/\/map$/, "");
   useEffect(() => { update((s) => ensureDailyProblem(ensureDaily(s, today), today)); }, [update, today]);
 
   const [pages, setPages] = useState<Page[] | null>(null);
@@ -209,9 +209,12 @@ export function ScrollFeed({ store, today, mapHref, banner }: { store: LearnStor
                     ) : (
                       <p className="mt-3 text-[15px] text-muted">Progress shows up when an idea is used independently, so it can take a few days to move. That&apos;s by design.</p>
                     )}
-                    <Link href={mapHref} className="btn-ghost mt-4">See your map</Link>
+                    <div className="mt-4 flex flex-wrap gap-2">
+                      <Link href={`${base}/progress`} className="btn-ghost">See your progress</Link>
+                      <Link href={mapHref} className="btn-ghost">See your map</Link>
+                      <Link href={`${base}/problem`} className="btn-ghost">Daily problem page</Link>
+                    </div>
                   </section>
-                  <ProgressSummary snaps={snaps} events={state.events} mapHref={mapHref} />
                   <p className="text-center text-sm font-semibold text-white/85">Want more? Keep scrolling for bonus cards. Stopping here is fine too: spacing helps more than volume.</p>
                 </div>
               )}
