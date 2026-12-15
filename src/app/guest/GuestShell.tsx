@@ -23,7 +23,7 @@ export function GuestShell({ children }: { children: React.ReactNode }) {
         <Link href="/login" className="text-sm font-semibold text-muted hover:text-ink">Sign in</Link>
       </header>
       {!persisted && (
-        <p className="card mb-4 border-danger/40 text-sm text-danger" role="alert">
+        <p className="card fixed inset-x-3 top-3 z-40 mb-4 border-danger/40 text-sm text-danger" role="alert">
           This browser is blocking local storage, so your progress will be lost when you close the tab.
         </p>
       )}

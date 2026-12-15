@@ -10,6 +10,7 @@ tools for one family. Next.js (App Router, TypeScript) · Supabase (Postgres, au
 | **M1** | Schema, auth, problem bank, trainer (since replaced by Learn), error log | ✅ built, tested |
 | **Learn** | Concept curriculum, card system, mastery and review engines (see below) | ✅ built, tested; Supabase path not yet run against a live database |
 | **Daily Problem** | One step-by-step contest-style problem a day, verified bank (see below) | ✅ built, tested in guest mode |
+| **Scroll feed** | Home is a full-screen, gated, snap-scrolling feed (`ScrollFeed.tsx`): cards → Daily Problem → wrap-up → endless bonus cards. Misses re-queue a fresh variant. Same engines underneath | ✅ built, checked in guest mode |
 | **Calculator** | Floating step-by-step calculator on every page (see below) | ✅ built, tested |
 | M2 | Sendblue sending, scheduler, inbound webhook, escalation tests | next |
 | M3 | Khan Academy proof entry | |
