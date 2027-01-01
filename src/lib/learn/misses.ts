@@ -1,35 +1,31 @@
-// Bridges misses from the learning cards into the app's error log (the Errors tab and its
-// review), so they sit next to older trainer misses.
-import type { MissRow } from "@/app/(app)/errors/ReviewClient";
-import { getCard } from "./cards";
-import { conceptOf } from "./curriculum";
-import type { LearnState } from "./state";
+// Mistakes, derived from the misses log and the evidence log. A mistake is open until the same
+// problem (or a fresh variant of it) is answered correctly; nothing extra is stored.
+import { familyOf, getCard } from "./cards";
+import type { LearnState, Miss } from "./state";
 
-export const LEARN_MISS_PREFIX = "learn:";
-/** Ids from the earlier move-based engine, still accepted so old links keep working. */
-export const LEGACY_MISS_PREFIX = "eng:";
-
-export function learnMissRows(s: LearnState): MissRow[] {
-  return s.misses.map((m) => {
-    const card = getCard(m.cardId);
-    return {
-      id: LEARN_MISS_PREFIX + m.id,
-      date: m.date,
-      yourAnswer: m.outcome === "skipped" ? "skipped" : m.userAnswer || "blank",
-      correctAnswer: m.correctAnswer,
-      errorType: m.errorType ?? "",
-      keyIdea: m.note || card?.takeaway || "",
-      familiar: false,
-      title: m.problem.length > 90 ? m.problem.slice(0, 90) + "…" : m.problem,
-      link: null,
-      tags: [conceptOf(m.conceptId)?.name ?? "Earlier practice"],
-      takeaway: m.takeaway,
-    };
-  });
+export interface Mistakes {
+  /** Still to fix, oldest first, one per problem. */
+  open: Miss[];
+  /** Answered correctly since, newest first. */
+  fixed: Miss[];
+  /** From cards that no longer exist: kept to read, can't be redone. */
+  retired: Miss[];
 }
 
-export const missIdOf = (rowId: string) => (rowId.startsWith(LEARN_MISS_PREFIX) ? rowId.slice(LEARN_MISS_PREFIX.length) : null);
-
-export function learnReviewCounts(s: LearnState, today: string) {
-  return { reviewedToday: s.misses.filter((m) => m.reviewedOn === today).length, remaining: s.misses.filter((m) => !m.takeaway).length };
+export function mistakes(s: LearnState): Mistakes {
+  const lastOutcome = new Map<string, string>();
+  for (const e of s.events) lastOutcome.set(e.family, e.outcome);
+  // Several misses on one problem are one mistake: keep the latest.
+  const latest = new Map<string, Miss>();
+  for (const m of s.misses) latest.set(familyOf(m.cardId), m);
+  const out: Mistakes = { open: [], fixed: [], retired: [] };
+  for (const [family, m] of latest) {
+    if (!getCard(m.cardId)) out.retired.push(m);
+    else if (lastOutcome.get(family) === "correct") out.fixed.push(m);
+    else out.open.push(m);
+  }
+  const byDate = (a: Miss, b: Miss) => a.at.localeCompare(b.at);
+  out.open.sort(byDate);
+  out.fixed.sort((a, b) => byDate(b, a));
+  return out;
 }

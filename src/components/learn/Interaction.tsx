@@ -94,7 +94,7 @@ export function Interaction({ card, value, onChange, onSubmit, locked, parts }: 
       return (
         <div role="radiogroup" className="space-y-2">
           {i.options.map((o) => {
-            const tone = locked ? (o.id === i.answer ? "!border-apply !bg-apply/5" : o.id === v.id ? "!border-danger/60" : "opacity-60") : "";
+            const tone = locked ? (o.id === i.answer ? "!border-good !bg-good/5" : o.id === v.id ? "!border-bad/60" : "opacity-60") : "";
             return (
               <button key={o.id} type="button" role="radio" aria-checked={v.id === o.id} disabled={locked} className={`option ${tone}`} onClick={() => onChange({ kind: "choice", id: o.id })}>
                 <span className={`h-4 w-4 shrink-0 rounded-full border-2 ${v.id === o.id ? "border-brand bg-brand" : "border-line"}`} aria-hidden />
@@ -110,14 +110,14 @@ export function Interaction({ card, value, onChange, onSubmit, locked, parts }: 
       const toggle = (id: string) => onChange({ kind: "multi", ids: v.ids.includes(id) ? v.ids.filter((x) => x !== id) : [...v.ids, id] });
       return (
         <div className="space-y-2">
-          <p className="text-xs font-semibold uppercase tracking-wide text-muted">Select all that apply</p>
+          <p className="text-sm font-semibold text-muted">Select all that apply</p>
           {i.options.map((o) => {
             const on = v.ids.includes(o.id);
             const right = i.answers.includes(o.id);
             return (
               <div key={o.id}>
                 <button type="button" role="checkbox" aria-checked={on} disabled={locked} onClick={() => toggle(o.id)}
-                  className={`option ${locked ? (right ? "!border-apply !bg-apply/5" : on ? "!border-danger/60" : "opacity-60") : ""}`}>
+                  className={`option ${locked ? (right ? "!border-good !bg-good/5" : on ? "!border-bad/60" : "opacity-60") : ""}`}>
                   <span className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-md border-2 text-xs text-white ${on ? "border-brand bg-brand" : "border-line"}`} aria-hidden>{on ? "✓" : ""}</span>
                   <Rich text={o.text} />
                 </button>
@@ -138,14 +138,14 @@ export function Interaction({ card, value, onChange, onSubmit, locked, parts }: 
             {v.ids.map((id, k) => (
               <li key={id}>
                 <button type="button" disabled={locked} onClick={() => onChange({ kind: "order", ids: v.ids.filter((x) => x !== id) })}
-                  className={`option ${locked ? (i.items[k]?.id === id ? "!border-apply !bg-apply/5" : "!border-danger/60") : "border-brand/50"}`} aria-label={`Step ${k + 1}. Tap to remove.`}>
-                  <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-ink text-xs font-bold text-white">{k + 1}</span>
+                  className={`option ${locked ? (i.items[k]?.id === id ? "!border-good !bg-good/5" : "!border-bad/60") : "border-brand/50"}`} aria-label={`Step ${k + 1}. Tap to remove.`}>
+                  <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-brand text-xs font-bold text-white">{k + 1}</span>
                   <Rich text={byId.get(id)!.text} />
                 </button>
               </li>
             ))}
             {!locked && v.ids.length < i.items.length && (
-              <li className="rounded-2xl border-2 border-dashed border-line px-4 py-3 text-sm text-muted">Tap the step that comes {v.ids.length ? "next" : "first"}</li>
+              <li className="rounded-lg border-2 border-dashed border-line px-4 py-3 text-sm text-muted">Tap the step that comes {v.ids.length ? "next" : "first"}</li>
             )}
           </ol>
           {!locked && (
@@ -162,11 +162,11 @@ export function Interaction({ card, value, onChange, onSubmit, locked, parts }: 
       const v = value as Extract<Response, { kind: "blanks" }>;
       const pieces = i.text.split(/\{\{(\d+)\}\}/);
       return (
-        <p className="prose-card rounded-2xl bg-canvas p-4 leading-loose">
+        <p className="prose-card rounded-lg bg-canvas p-4 leading-loose">
           {pieces.map((piece, k) => {
             if (k % 2 === 0) return <Rich key={k} text={piece} />;
             const n = Number(piece);
-            const tone = parts ? (parts[n] ? "!border-apply" : "!border-danger") : "";
+            const tone = parts ? (parts[n] ? "!border-good" : "!border-bad") : "";
             return (
               <input key={k} className={`blank-input ${tone}`} inputMode="text" autoComplete="off" aria-label={`Blank ${n + 1}`} disabled={locked} value={v.values[n]}
                 onChange={(e) => onChange({ kind: "blanks", values: v.values.map((x, j) => (j === n ? e.target.value : x)) })} onKeyDown={enter} />

@@ -22,12 +22,23 @@ function MathNodes({ nodes }: { nodes: MathNode[] }) {
   );
 }
 
+const RELATIONS = new Set(["=", "≠", "≈", "<", ">", "≤", "≥", "≡"]);
+/** Math never breaks mid-expression, but a long chain may wrap before each =, <, … so it fits a phone. */
+function chunks(nodes: MathNode[]): MathNode[][] {
+  const out: MathNode[][] = [[]];
+  for (const n of nodes) {
+    if (n.t === "op" && RELATIONS.has(n.s) && out[out.length - 1].length) out.push([]);
+    out[out.length - 1].push(n);
+  }
+  return out;
+}
+
 export function Rich({ text, className }: { text: string; className?: string }) {
   const segments = parseRich(text);
   return (
     <span className={className}>
       {segments.map((s, k) =>
-        s.t === "text" ? <Fragment key={k}>{s.s}</Fragment> : s.t === "bold" ? <strong key={k}>{s.s}</strong> : <span key={k} className="math"><MathNodes nodes={s.nodes} /></span>,
+        s.t === "text" ? <Fragment key={k}>{s.s}</Fragment> : s.t === "bold" ? <strong key={k}>{s.s}</strong> : chunks(s.nodes).map((c, j) => <Fragment key={`${k}-${j}`}>{j > 0 && <wbr />}<span className="math"><MathNodes nodes={c} /></span></Fragment>),
       )}
     </span>
   );

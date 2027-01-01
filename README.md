@@ -1,7 +1,7 @@
 # AMC Coach
 
-Three short cards and one step-by-step problem a day to become a better AMC 10 problem solver, plus a problem bank, error log and accountability
-tools for one family. Next.js (App Router, TypeScript) · Supabase (Postgres, auth, storage) · Vercel · Sendblue · Anthropic API.
+One short session a day to become a better AMC 10 problem solver: review an idea, learn one, use it, then work a
+contest-style problem. Plus a mistakes list, a step-by-step calculator and a problem bank. Next.js (App Router, TypeScript) · Supabase (Postgres, auth, storage) · Vercel · Sendblue · Anthropic API.
 
 ## Status
 
@@ -10,8 +10,8 @@ tools for one family. Next.js (App Router, TypeScript) · Supabase (Postgres, au
 | **M1** | Schema, auth, problem bank, trainer (since replaced by Learn), error log | ✅ built, tested |
 | **Learn** | Concept curriculum, card system, mastery and review engines (see below) | ✅ built, tested; Supabase path not yet run against a live database |
 | **Daily Problem** | One step-by-step contest-style problem a day, verified bank (see below) | ✅ built, tested in guest mode |
-| **Scroll feed** | Home is a full-screen, gated, snap-scrolling feed (`ScrollFeed.tsx`): cards → Daily Problem → wrap-up → endless bonus cards. Misses re-queue a fresh variant. Same engines underneath | ✅ built, checked in guest mode |
-| **Calculator** | Floating step-by-step calculator on every page (see below) | ✅ built, tested |
+| **Today and sessions** | A dashboard (`TodayScreen.tsx`) that opens the day's session as a full-screen feed (`SessionFeed.tsx`) | ✅ built, checked in guest mode |
+| **Calculator** | Step-by-step calculator on every page (see below) | ✅ built, tested |
 | M2 | Sendblue sending, scheduler, inbound webhook, escalation tests | next |
 | M3 | Khan Academy proof entry | |
 | M4 | Endurance mode + vault | |
@@ -80,7 +80,7 @@ all progress lives in the browser's `localStorage` (`src/lib/guest`), and the mi
   create the student's login. The student never signs up on their own. Parent and student have the same management powers (settings, vault, delete problems); only
   the student can log attempts. Row-level security covers every table (`tests/db/rls.test.ts`).
 - **Daily plan and streak.** The weekday plan and streak rules (`src/lib/plan.ts`) and the stored activity rows are
-  kept, but no longer shown: the home page is the learning system below, with no streak.
+  kept, but no longer shown: the home page is the learning system below.
 - **Problem bank.** Sources: `aops_wiki` (a link plus metadata; the database rejects stored problem text),
   `pasted`, and `generated` (M5; the database rejects generated problems in the vault). Statuses: train, vault
   (sealed: tags and answer hidden in the UI), burned. Add problems one at a time or by CSV:
@@ -88,12 +88,26 @@ all progress lives in the browser's `localStorage` (`src/lib/guest`), and the mi
   in `src/lib/tags.ts`.
 - **Trainer and spaced review of twins.** Removed with the rebuild; see "What was removed" below. Past attempts and
   their reviews are kept and still appear in the error log.
-- **Error log.** All misses, with counts by error type and the share of careless + misread misses. Wednesday review:
-  write a "next time I will…" takeaway for 5 misses (or all remaining) to complete the day.
+- **Old trainer misses** are shown read-only on the Mistakes page. The weekly error review, and the activity it logged, are gone.
+
+## Getting around
+
+Three tabs: **Today**, **Ideas** (`/map`) and **Mistakes** (`/errors`). The calculator and settings are in the header, and the
+problem bank is linked from Settings. `/problem` and `/progress` redirect to Today and Ideas.
+
+- **Today** shows the day's plan, one Start button, the last seven days and mistakes waiting. The session opens over it at
+  `#session`, so Back leaves it, and reloading returns to it. Every answer is saved as it is given.
+- **A session** runs review → learn → a second card on the same idea → use it → Daily Problem (can be skipped) → recap. The next
+  page doesn't exist until the current one is answered. A missed practice card brings one more on the same idea. It ends at the
+  recap; extra cards are asked for one at a time.
+- **Mistakes** are derived, not stored (`misses.ts`): a missed problem stays open until it, or a variant with new numbers, is
+  answered correctly.
+- **Look** (`globals.css`): graph paper, one blue for anything you can press, and a yellow highlighter used only for takeaways.
+  Green and red mean right and wrong. Fonts are self-hosted through Fontsource.
 
 ## The Daily Problem
 
-Below Today's three, one contest-style problem a day, solved Khan Academy style: the problem stays on screen and is
+At the end of each session, one contest-style problem a day, solved Khan Academy style: the problem stays on screen and is
 broken into small steps, each with its own answer box, a **Hint** and **Show me this step**. A wrong answer gets
 feedback (specific to common slips where known) and you can try again as often as you like; the next step unlocks once
 this one is solved or shown. The final step offers five choices, (A) to (E). Code: `src/lib/learn/problems` (pure
@@ -111,7 +125,7 @@ logic), `src/components/learn/DailyProblemView.tsx` (UI), tests in `tests/learn/
   over 30 seeds per family). The final choices must be five different values in increasing order with the key appearing
   once; the checker must accept every key and reject every listed slip.
 - **Outcome.** *Clean* (every step you owned right first time, no hints), *solved* (with retries or hints) or *shown*.
-  The finish panel shows the takeaway and your last 7 days.
+  The finish panel shows the takeaway.
 - **Storage.** `problemDays` in the learning record (last 180 days), validated on load; older records simply start
   with none. It is kept apart from the evidence log, so the Daily Problem does **not** move concept mastery.
 
@@ -120,8 +134,8 @@ keyed by its id in `problems/verifiers.ts`, and run `npm run verify:cards`.
 
 ## The step-by-step calculator
 
-A **Calculator** button floats above the tab bar on every page (signed in and guest). It opens a panel that doesn't
-block the page, so a problem stays visible beside it on a wide screen; on a phone it covers most of the screen. Esc or ✕
+A calculator button sits in the header of every page and every session (signed in and guest). It opens a panel that doesn't
+block the page, so a problem stays visible beside it on a wide screen; on a phone it covers the screen. Esc or ✕
 closes it, and what you typed is kept while you move between pages. It shows every step with a short reason, then the
 answer. Code: `src/lib/calc` (pure, exact BigInt/rational math), `src/components/calculator/CalculatorPopup.tsx` (UI),
 tests in `tests/calc.test.ts`.
@@ -153,15 +167,15 @@ tests in `tests/calc.test.ts`.
 - **The vault is sealed in the UI only.** RLS still lets the student's account read vault answers. That's acceptable
   for a self-training tool; tighten it in M4 if needed.
 
-## The learning system (Today and Map tabs)
+## The learning system (Today and Ideas tabs)
 
-Opening the app shows today's three cards. Each one teaches or tests one capability, takes about 20–45 seconds,
+A session has three or four cards. Each one teaches or tests one capability, takes about 20–45 seconds,
 and has no timer. Code: `src/lib/learn` (pure logic, no React), `src/components/learn` (UI), `tests/learn`.
 
 **Curriculum** (`src/lib/learn/curriculum`). Course → domain → unit → concept → learning objectives → cards. The AMC 10
 course has 40 concepts in five domains; each has a description, measurable objectives, prerequisites (`required`
 blocks the daily plan from starting it, `helpful` never blocks), techniques, related concepts and a mastery
-standard. 12 concepts have cards so far; the rest show on the map as "not written yet" and are never scheduled.
+standard. 12 concepts have cards so far; the rest are listed on the Ideas tab as not written yet and are never scheduled.
 `validateCurriculum` checks ids, objectives, references and cycles.
 
 **Cards** (`src/lib/learn/cards`, content in `src/lib/learn/content`). Five types: insight, technique (teaches the
@@ -192,12 +206,12 @@ success. The map shows the evidence behind each state and the next thing that wo
 **Review** (`review.ts`). Per concept, not per card: intervals 1, 3, 7, 16, 35, 75 days. A clean, spaced success moves
 up a step; cramming the same day doesn't; a miss drops two steps and is due tomorrow.
 
-**Daily selection** (`select.ts`). Default Discover / Reinforce / Apply. With two slipping concepts or many overdue
+**Daily selection** (`select.ts`). Default Discover / Reinforce / Apply, plus a follow-up card on the idea just taught; shown review first. With two slipping concepts or many overdue
 reviews it becomes Reinforce, Reinforce, Apply with nothing new; with three concepts open, it finishes those first.
 New concepts come from the domain furthest below its share of the contest (`data/topic-distribution.json`). Within a
 concept it follows teaching order and what evidence is missing; a card or problem family is never repeated in a day,
-and a seen card returns only after 7 days when nothing fresh exists. After the three, "One more card" is available,
-and any concept can be practised from the map.
+and a seen card returns only after 7 days when nothing fresh exists. After the session, "One more card" is available,
+and any concept can be practised from the Ideas tab.
 
 **Storage** (`persistence.ts`). Local-first and versioned (v2). Guests keep the record in `localStorage` with a backup
 at the first save of each day (last 5 kept); unreadable data is set aside, never overwritten, and the newest good backup
@@ -211,7 +225,7 @@ move menu and ran on a timer. Timeouts are dropped; mistakes and their takeaways
 document is kept as a backup.
 
 **What was removed.** The Trainer tab (timed A–E problems) and the Moves tab (timed move-picking), with their engines
-and tests, and the streak, weekday checklist and heat grid on the home page. The problem bank, error log, settings,
+and tests, and the weekday checklist and heat grid on the home page. The problem bank, settings,
 accounts, guest mode and the stored activity data are unchanged. The move cards' worked examples were reviewed and
 several were adapted into the new cards (marked `adapted` in their provenance).
 

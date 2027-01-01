@@ -6,9 +6,9 @@ export function LearnNotice() {
   const learn = useGuestLearn();
   if (!learn?.notice) return null;
   return (
-    <p className="card mb-4 flex items-start justify-between gap-3 text-sm" role="status">
+    <p className="card mb-6 flex items-center justify-between gap-3 !py-2 text-sm" role="status">
       <span>{learn.notice}</span>
-      <button type="button" className="font-semibold text-muted" onClick={learn.dismiss}>OK</button>
+      <button type="button" className="btn-text" onClick={learn.dismiss}>OK</button>
     </p>
   );
 }

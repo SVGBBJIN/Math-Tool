@@ -26,3 +26,7 @@ export function daysBetween(from: string, to: string): number {
     (Date.parse(`${to}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) / 86_400_000,
   );
 }
+
+/** A calendar date in words, e.g. formatDate("2027-01-05", { month: "short", day: "numeric" }) → "Jan 5". */
+export const formatDate = (date: string, options: Intl.DateTimeFormatOptions = { month: "short", day: "numeric" }): string =>
+  new Date(`${date}T12:00:00Z`).toLocaleDateString("en-US", { ...options, timeZone: "UTC" });

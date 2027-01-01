@@ -80,16 +80,16 @@ export default function GuestSettings() {
         <h2 className="h2">Your data</h2>
         <p className="text-sm text-muted">
           Guest progress is stored only in this browser. Clearing site data or switching browsers or devices starts you from scratch, so
-          download a backup now and then. <Link href="/login" className="font-semibold text-brand">Sign in</Link> instead if you want
+          download a backup now and then. <Link href="/login" className="link">Sign in</Link> instead if you want
           your progress to follow you.
         </p>
-        <div className="grid grid-cols-2 gap-2">
+        <div className="flex flex-wrap gap-2">
           <button className="btn-ghost" onClick={exportBackup}>Download backup</button>
           <button className="btn-ghost" onClick={() => fileRef.current?.click()}>Restore backup</button>
         </div>
         <input ref={fileRef} type="file" accept="application/json,.json" className="hidden" onChange={(e) => importBackup(e.target.files?.[0])} />
         <button
-          className="w-full text-sm font-semibold text-danger"
+          className="btn-text !text-bad"
           onClick={() => {
             if (confirm("Erase all guest progress and problems in this browser and start over? A copy of your learning record is kept as a local backup.")) {
               reset();
@@ -100,13 +100,14 @@ export default function GuestSettings() {
         >
           Erase everything and start over
         </button>
-        {msg.message && <p className="text-sm font-medium text-mastery" role="status">{msg.message}</p>}
-        {msg.error && <p className="text-sm font-medium text-danger" role="alert">{msg.error}</p>}
+        {msg.message && <p className="text-sm font-medium text-good" role="status">{msg.message}</p>}
+        {msg.error && <p className="text-sm font-medium text-bad" role="alert">{msg.error}</p>}
       </section>
 
       <section className="card">
-        <h2 className="h2">Text reminders</h2>
-        <p className="mt-1 text-sm text-muted">Reminders need an account (they arrive in M2). Guests can still train and keep a streak.</p>
+        <h2 className="h2">Problem bank</h2>
+        <p className="mt-1 text-sm text-muted">Links and problems you have collected, with their tags and answers.</p>
+        <Link href="/guest/problems" className="btn-ghost mt-4">Open the problem bank</Link>
       </section>
     </div>
   );

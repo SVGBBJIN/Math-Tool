@@ -43,16 +43,6 @@ export async function getKeptMap(db: DB, studentId: string, today: string, days 
   return kept;
 }
 
-export async function upsertActivity(
-  db: DB,
-  row: { household_id: string; student_id: string; local_date: string; item: PlanItem; minutes: number; completed: boolean },
-) {
-  const { error } = await db
-    .from("day_activity")
-    .upsert({ ...row, updated_at: new Date().toISOString() }, { onConflict: "student_id,local_date,item" });
-  if (error) throw new Error(error.message);
-}
-
 export interface LoadedLearnState { state: LearnState; notice: string | null }
 
 /**

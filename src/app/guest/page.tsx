@@ -1,14 +1,17 @@
 "use client";
 import { useGuest } from "@/lib/guest/GuestProvider";
 import { useGuestLearn } from "@/components/learn/GuestLearnProvider";
-import { ScrollFeed } from "@/components/learn/ScrollFeed";
+import { TodayScreen } from "@/components/learn/TodayScreen";
 import { LearnNotice } from "./LearnNotice";
 
 export default function GuestToday() {
-  const { today } = useGuest();
+  const { state, today } = useGuest();
   const learn = useGuestLearn();
-  if (!learn || !today) return <p className="learn-card text-muted">Loading…</p>;
+  if (!learn || !state || !today) return <p className="text-muted">Loading…</p>;
   return (
-    <ScrollFeed store={learn.store} today={today} mapHref="/guest/map" banner={<LearnNotice />} />
+    <>
+      <LearnNotice />
+      <TodayScreen store={learn.store} today={today} base="/guest" examDate={state.settings.amcDate || null} />
+    </>
   );
 }
