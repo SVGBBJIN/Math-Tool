@@ -1,3 +1,5 @@
+import Link from "next/link";
+import { signOut } from "../../actions/account";
 import { householdStudent, requireContext } from "@/lib/session";
 import { HouseholdForm, StudentForm } from "./SettingsForms";
 
@@ -29,8 +31,14 @@ export default async function SettingsPage() {
         ) : null}
       </section>
       <section className="card">
-        <h2 className="h2">Text reminders</h2>
-        <p className="mt-1 text-sm text-muted">Phone numbers, the reminder ladder, quiet hours and the daily cap arrive in M2.</p>
+        <h2 className="h2">Problem bank</h2>
+        <p className="mt-1 text-sm text-muted">Links and problems you have collected, with their tags and answers.</p>
+        <Link href="/problems" className="btn-ghost mt-4">Open the problem bank</Link>
+      </section>
+      <section className="card">
+        <h2 className="h2">Account</h2>
+        <p className="mt-1 text-sm text-muted">Signed in as {ctx.profile.display_name} ({ctx.profile.role}).</p>
+        <form action={signOut} className="mt-4"><button className="btn-ghost">Sign out</button></form>
       </section>
     </div>
   );

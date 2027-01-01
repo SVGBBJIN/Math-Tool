@@ -1,27 +1,29 @@
 // Progression engine: which cards a student should see next.
 //
-// The default day is three cards: Discover (a new idea), Reinforce (bring back something
-// learned) and Apply (use an idea on a problem not seen before). The mix adapts:
+// A day is one session with a shape: review something learned (Reinforce), learn an idea
+// (Discover) and follow it up straight away with a second card on the same idea, then use an
+// idea on a problem not seen before (Apply). The mix adapts:
 //
 //   - two or more concepts with recent misses, or a pile of overdue reviews → no new
 //     material that day: Reinforce, Reinforce, Apply;
 //   - three concepts already open (met but not yet used independently) → finish those
 //     before starting another;
-//   - nothing learned yet → all three cards walk through the first concept.
+//   - nothing learned yet → three cards walk through the first concept.
 //
 // Cards are never chosen for being easy. Within a concept the order is fixed by teaching
 // order and by what evidence is still missing, and a problem is not repeated while an
 // unseen one (or a fresh variant) exists.
 import { addDays, daysBetween } from "../dates";
-import { cardsOf, familiesOf, familyOf, getCard, hasCards, variantId } from "./cards";
+import { cardsOf, familiesOf, familyById, familyOf, getCard, hasCards, variantId } from "./cards";
 import { validateCard } from "./cards/validate";
-import type { Card, CardType } from "./cards/types";
+import type { Card, CardFamily, CardType } from "./cards/types";
 import { FAMILY_VERIFIERS } from "./content/verifiers";
 import { CONCEPTS, COURSE, conceptOf, domainWeight, importanceOf, orderOf } from "./curriculum";
 import { eventsByConcept, rank, snapshots, type ConceptSnapshot } from "./mastery";
 import { isDue, overdueDays, scheduleOf, type Schedule } from "./review";
 import type { DailyPlan, DailySlot, Evidence, LearnState, Role } from "./state";
 
+/** Cards chosen by role. A day that teaches something adds one follow-up card on the same idea. */
 export const DAILY_CARDS = 3;
 /** Concepts met but not yet used independently. At this many, no new concept is started. */
 export const MAX_OPEN = 3;
@@ -72,20 +74,34 @@ const ready = (ctx: Ctx, card: Card) => (card.requires ?? []).every((r) => rank(
 const unseen = (ctx: Ctx, conceptId: string, types: CardType[]) =>
   cardsOf(conceptId).filter((c) => types.includes(c.type) && !ctx.lastSeen.has(c.id) && isFree(ctx, c) && ready(ctx, c));
 
-/** A generated variant that has not been shown, re-verified here before it can be shown. */
+/** The next variant of one family that has not been shown, re-verified here before it can be shown. */
+function freshOfFamily(fam: CardFamily, events: Evidence[], used: Set<string>): Card | null {
+  const verify = (FAMILY_VERIFIERS as Record<string, ((p: Record<string, number>) => string) | undefined>)[fam.id];
+  if (!verify) return null;
+  const shown = new Set(events.filter((e) => e.family === fam.id).map((e) => e.cardId));
+  const start = shown.size + 1;
+  for (let seed = start; seed < start + 25; seed++) {
+    const id = variantId(fam.id, seed);
+    if (shown.has(id) || used.has(id)) continue;
+    const card = fam.make(seed);
+    if (card.params && validateCard(card, () => verify(card.params!)).length === 0) return card;
+  }
+  return null;
+}
+
+/** The card to redo after a miss: the same skill with new numbers when it has a family, otherwise the same card. */
+export function retryCardId(state: LearnState, cardId: string): string | null {
+  const fam = familyById(familyOf(cardId));
+  if (fam) return freshOfFamily(fam, state.events, new Set())?.id ?? null;
+  return getCard(cardId) ? cardId : null;
+}
+
+/** A generated variant for a concept, by type in order of preference. */
 function freshVariant(ctx: Ctx, conceptId: string, types: CardType[]): Card | null {
-  const verifiers = FAMILY_VERIFIERS as Record<string, ((p: Record<string, number>) => string) | undefined>;
   for (const type of types) {
     for (const fam of familiesOf(conceptId).filter((f) => f.type === type && !ctx.used.has(f.id))) {
-      const shown = new Set(ctx.events.filter((e) => e.family === fam.id).map((e) => e.cardId));
-      const start = shown.size + 1;
-      for (let seed = start; seed < start + 25; seed++) {
-        const id = variantId(fam.id, seed);
-        if (shown.has(id) || ctx.used.has(id)) continue;
-        const card = fam.make(seed);
-        const verify = verifiers[fam.id];
-        if (verify && card.params && validateCard(card, () => verify(card.params!)).length === 0) return card;
-      }
+      const card = freshOfFamily(fam, ctx.events, ctx.used);
+      if (card) return card;
     }
   }
   return null;
@@ -221,6 +237,22 @@ export function planRoles(state: LearnState, today: string): Role[] {
   return ["discover", "reinforce", "apply"];
 }
 
+/** A second card on the idea just taught: the next teaching card, or a first try at using it. */
+function followUp(ctx: Ctx, conceptId: string): DailySlot | null {
+  const teach = unseen(ctx, conceptId, TEACHING)[0];
+  const card = teach ?? practiceCard(ctx, conceptId, ["recognition", "application"]);
+  const p = pick(ctx, card, teach ? `Building on it: more on ${nameOf(conceptId)}.` : "Now try the idea you just met.");
+  return p && { role: teach ? "discover" : "apply", ...p, done: false, outcome: null };
+}
+
+/** Session order: review first, then the new idea and everything on it, then using an idea elsewhere. */
+function inSessionOrder(ctx: Ctx, slots: DailySlot[]): DailySlot[] {
+  const idea = slots.find((s) => s.role === "discover")?.conceptId;
+  const stage = (s: DailySlot) =>
+    s.role === "reinforce" && ctx.snaps.get(s.conceptId)?.seen ? 0 : s.role === "discover" ? 1 : s.conceptId === idea ? 2 : 3;
+  return [...slots].sort((a, b) => stage(a) - stage(b));
+}
+
 export function buildDaily(state: LearnState, today: string): DailyPlan {
   const ctx = context(state, today);
   for (const e of state.events) if (e.date === today) { ctx.used.add(e.cardId); ctx.used.add(e.family); }
@@ -229,7 +261,12 @@ export function buildDaily(state: LearnState, today: string): DailyPlan {
     const p = fill(ctx, role);
     if (p) slots.push({ role: p.role, cardId: p.cardId, conceptId: p.conceptId, reason: p.reason, done: false, outcome: null });
   }
-  return { date: today, slots };
+  const taught = slots.filter((s) => s.role === "discover");
+  if (taught.length === 1 && slots.length === DAILY_CARDS) {
+    const extra = followUp(ctx, taught[0].conceptId);
+    if (extra) slots.push(extra);
+  }
+  return { date: today, slots: inSessionOrder(ctx, slots) };
 }
 
 /** Today's plan, built once per day. A plan whose cards no longer exist is rebuilt. */
@@ -252,7 +289,7 @@ function sessionContext(state: LearnState, today: string): Ctx {
   return ctx;
 }
 
-/** One more card after the daily three, for a student who wants to keep going. Null when nothing suitable is left. */
+/** One more card after today's session, for a student who wants to keep going. Null when nothing suitable is left. */
 export function nextExtra(state: LearnState, today: string): (Pick & { role: Role }) | null {
   const ctx = sessionContext(state, today);
   const extras = state.events.filter((e) => e.date === today && e.slot === "extra").length;

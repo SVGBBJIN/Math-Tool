@@ -1,41 +1,23 @@
 // Small shared pieces of the learning UI.
-import type { CardType } from "@/lib/learn/cards/types";
-import { STATE_LABEL, type MasteryState } from "@/lib/learn/mastery";
-import type { Slot } from "@/lib/learn/state";
+import { STATE_LABEL, rank, type MasteryState } from "@/lib/learn/mastery";
+import type { Role } from "@/lib/learn/state";
 
-const ROLE: Record<Slot, { label: string; cls: string }> = {
-  discover: { label: "Discover", cls: "bg-brand/12 text-brand" },
-  reinforce: { label: "Reinforce", cls: "bg-sun/18 text-[#9a6700]" },
-  apply: { label: "Apply", cls: "bg-mastery/15 text-apply" },
-  extra: { label: "One more", cls: "bg-violet/12 text-violet" },
-  explore: { label: "Practice", cls: "bg-pink/10 text-pink" },
-};
-const TYPE_LABEL: Record<CardType, string> = { insight: "Insight", technique: "Technique", recognition: "Recognise", application: "Apply it", variation: "Variation" };
+/** What each kind of card is for, in the words used across the app. */
+export const STAGE: Record<Role | "problem", string> = { reinforce: "Review", discover: "Learn", apply: "Use it", problem: "Daily problem" };
 
-export function RoleChip({ slot, type }: { slot: Slot; type?: CardType }) {
-  const r = ROLE[slot];
+/** Smooth unless the reader has asked for less motion. */
+export const scrollBehavior = (): ScrollBehavior => (window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth");
+
+const LEVELS: MasteryState[] = ["introduced", "developing", "practicing", "proficient", "mastered"];
+
+/** Five bars, one per mastery level, with the level's name. */
+export function Level({ state, label = true }: { state: MasteryState; label?: boolean }) {
   return (
-    <span className={`role-chip ${r.cls}`}>
-      {r.label}{type ? <span className="font-semibold normal-case tracking-normal opacity-80">· {TYPE_LABEL[type]}</span> : null}
-    </span>
-  );
-}
-
-export const STATE_STYLE: Record<MasteryState, { dot: string; text: string }> = {
-  locked: { dot: "bg-line", text: "text-muted" },
-  available: { dot: "border-2 border-line bg-white", text: "text-muted" },
-  introduced: { dot: "bg-proficient/40", text: "text-ink" },
-  developing: { dot: "bg-proficient", text: "text-discover" },
-  practicing: { dot: "bg-discover", text: "text-discover" },
-  proficient: { dot: "bg-mastery/70", text: "text-apply" },
-  mastered: { dot: "bg-apply", text: "text-apply" },
-};
-
-export function StateBadge({ state }: { state: MasteryState }) {
-  const s = STATE_STYLE[state];
-  return (
-    <span className={`inline-flex items-center gap-1.5 text-xs font-semibold ${s.text}`}>
-      <span className={`h-2.5 w-2.5 rounded-full ${s.dot}`} aria-hidden />{STATE_LABEL[state]}
+    <span className="inline-flex items-center gap-2">
+      <span className="flex gap-0.5" role="img" aria-label={`Level: ${STATE_LABEL[state]}`}>
+        {LEVELS.map((l) => <span key={l} className={`h-3.5 w-1.5 rounded-[2px] ${rank(state) >= rank(l) ? (state === "mastered" ? "bg-good" : "bg-brand") : "bg-line"}`} />)}
+      </span>
+      {label && <span className="text-sm font-medium text-muted" aria-hidden>{STATE_LABEL[state]}</span>}
     </span>
   );
 }

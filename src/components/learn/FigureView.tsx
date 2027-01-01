@@ -47,7 +47,7 @@ export function FigureView({ figure, selected, onToggle, reveal }: {
         {figure.items.map((it, k) => {
           switch (it.t) {
             case "line": return <line key={k} x1={it.a[0]} y1={it.a[1]} x2={it.b[0]} y2={it.b[1]} stroke={ink} strokeWidth={1.6} strokeDasharray={it.dash ? "5 4" : undefined} strokeLinecap="round" />;
-            case "poly": return <polygon key={k} points={it.pts.map((p) => p.join(",")).join(" ")} fill={it.fill === "tint" ? "rgba(24,101,242,0.08)" : it.fill === "accent" ? "rgba(24,101,242,0.18)" : "none"} stroke={ink} strokeWidth={1.6} strokeLinejoin="round" />;
+            case "poly": return <polygon key={k} points={it.pts.map((p) => p.join(",")).join(" ")} fill={it.fill === "tint" ? "rgba(37,70,216,0.08)" : it.fill === "accent" ? "rgba(37,70,216,0.18)" : "none"} stroke={ink} strokeWidth={1.6} strokeLinejoin="round" />;
             case "circle": return <circle key={k} cx={it.c[0]} cy={it.c[1]} r={it.r} fill="none" stroke={ink} strokeWidth={1.6} />;
             case "dot": return <circle key={k} cx={it.at[0]} cy={it.at[1]} r={2.6} fill={ink} />;
             case "label": {
@@ -64,8 +64,8 @@ export function FigureView({ figure, selected, onToggle, reveal }: {
               if (!onToggle && !reveal) return null;
               const on = selected?.includes(it.id);
               const right = reveal?.includes(it.id);
-              const fill = reveal ? (right ? "rgba(14,140,110,0.28)" : on ? "rgba(217,41,22,0.22)" : "transparent") : on ? "rgba(24,101,242,0.3)" : "rgba(24,101,242,0.05)";
-              const stroke = reveal ? (right ? "var(--color-apply)" : on ? "var(--color-danger)" : "var(--color-line)") : on ? accent : "rgba(24,101,242,0.35)";
+              const fill = reveal ? (right ? "rgba(11,122,85,0.28)" : on ? "rgba(201,53,43,0.22)" : "transparent") : on ? "rgba(37,70,216,0.3)" : "rgba(37,70,216,0.05)";
+              const stroke = reveal ? (right ? "var(--color-good)" : on ? "var(--color-bad)" : "var(--color-line)") : on ? accent : "rgba(37,70,216,0.35)";
               return (
                 <g key={k} role={onToggle ? "button" : undefined} tabIndex={onToggle ? 0 : undefined} aria-pressed={onToggle ? !!on : undefined} aria-label={it.name}
                   className={onToggle ? "cursor-pointer outline-none" : undefined}

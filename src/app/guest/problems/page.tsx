@@ -8,9 +8,9 @@ import { AddProblemForms, type AddProblemActions } from "../../(app)/problems/Ad
 import { RowActions, type RowActionHandlers } from "../../(app)/problems/RowActions";
 
 const STATUS_STYLE: Record<string, string> = {
-  train: "!bg-mastery/10 !text-mastery",
+  train: "!bg-good/10 !text-good",
   vault: "!bg-ink !text-white",
-  burned: "!bg-familiar/20 !text-ink",
+  burned: "!bg-canvas",
 };
 
 export default function GuestProblems() {
@@ -61,8 +61,8 @@ export default function GuestProblems() {
   return (
     <div className="space-y-4 md:space-y-6">
       <section className="card">
-        <h1 className="h2">Problem bank</h1>
-        <p className="text-sm text-muted">AoPS problems are stored as links + metadata only. The vault stays sealed until endurance mode.</p>
+        <h1 className="text-2xl font-bold tracking-tight">Problem bank</h1>
+        <p className="text-sm text-muted">AoPS problems are stored as links and tags only. Problems in the vault keep their tags and answer hidden.</p>
         <div className="mt-3 flex flex-wrap gap-2">
           <button className={`chip ${!status ? "!bg-brand !text-white" : ""}`} onClick={() => setStatus(null)}>All {state.problems.length}</button>
           {(["train", "vault", "burned"] as const).map((s) => (

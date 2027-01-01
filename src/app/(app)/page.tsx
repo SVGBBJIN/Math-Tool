@@ -16,5 +16,5 @@ export default async function TodayPage() {
     );
   }
   const { state, notice } = await loadLearnState(ctx.supabase, student.id);
-  return <LearnClient initial={state} notice={notice} today={ctx.today} mode="today" readOnly={ctx.profile.role !== "student"} />;
+  return <LearnClient initial={state} notice={notice} today={ctx.today} mode="today" examDate={ctx.household.amc_date} readOnly={ctx.profile.role !== "student"} />;
 }

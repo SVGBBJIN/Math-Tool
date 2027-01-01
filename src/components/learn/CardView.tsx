@@ -2,7 +2,7 @@
 // One learning card, start to finish: (teach) → task → check → feedback → explanation and
 // takeaway. No timer anywhere. A wrong first answer gets reasoning-based feedback and one
 // more try; "Show me" is always there and is recorded honestly as skipped.
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { check, responseText, type CheckResult } from "@/lib/learn/cards/check";
 import { DIMENSION_OF, type Card, type Response } from "@/lib/learn/cards/types";
 import { ERROR_TYPES } from "@/lib/tags";
@@ -11,7 +11,7 @@ import type { Slot } from "@/lib/learn/state";
 import { FigureView } from "./FigureView";
 import { Interaction, emptyResponse, hasAnswer } from "./Interaction";
 import { Rich } from "./Rich";
-import { RoleChip } from "./bits";
+import { scrollBehavior } from "./bits";
 
 type Phase = "teach" | "task" | "retry" | "compare" | "done";
 
@@ -37,6 +37,13 @@ export function CardView({ card, slot, reason, onRecord, onNext, nextLabel = "Ne
   const [errorType, setErrorType] = useState<string | null>(null);
   const [invalid, setInvalid] = useState<string | null>(null);
   const recorded = useRef(false);
+  const verdict = useRef<HTMLDivElement>(null);
+  // Land on the verdict, so the explanation is read from the top rather than skipped past.
+  useEffect(() => {
+    if (phase !== "done") return;
+    verdict.current?.focus({ preventScroll: true });
+    verdict.current?.scrollIntoView({ behavior: scrollBehavior(), block: "center" });
+  }, [phase]);
   const i = card.interaction;
   const teaching = DIMENSION_OF[card.type] === "comprehension";
 
@@ -80,19 +87,16 @@ export function CardView({ card, slot, reason, onRecord, onNext, nextLabel = "Ne
   const correct = done && result?.status === "correct";
 
   return (
-    <article className="learn-card card-in" data-role={slot} aria-live="polite">
-      <header className="mb-4 flex flex-wrap items-center gap-2">
-        <RoleChip slot={slot} type={card.type} />
-        {reason && <span className="text-xs text-muted">{reason}</span>}
-      </header>
-      <h2 className="text-xl font-bold tracking-tight md:text-2xl">{card.title}</h2>
+    <article className="learn-card rise">
+      {reason && <p className="mb-1 text-sm text-muted">{reason}</p>}
+      <h2 className="text-2xl font-bold tracking-tight">{card.title}</h2>
 
       {card.teach && (
-        <section className={`mt-4 ${phase === "teach" ? "" : "rounded-2xl bg-canvas p-4 text-[15px]"}`}>
-          {phase !== "teach" && <p className="mb-1 text-xs font-bold uppercase tracking-wide text-muted">The method</p>}
+        <section className={`mt-4 ${phase === "teach" ? "" : "rounded-lg bg-canvas p-4 text-[15px]"}`}>
+          {phase !== "teach" && <p className="mb-1 text-sm font-semibold text-muted">The method</p>}
           <p className={phase === "teach" ? "prose-card" : ""}><Rich text={card.teach.body} /></p>
           {card.teach.steps && (
-            <ol className={`mt-3 space-y-1.5 border-l-2 border-brand/30 pl-4 ${phase === "teach" ? "prose-card" : ""}`}>
+            <ol className={`mt-3 list-decimal space-y-2 pl-6 marker:font-semibold marker:text-brand ${phase === "teach" ? "prose-card" : ""}`}>
               {card.teach.steps.map((s, k) => <li key={k}><Rich text={s} /></li>)}
             </ol>
           )}
@@ -107,24 +111,24 @@ export function CardView({ card, slot, reason, onRecord, onNext, nextLabel = "Ne
           <div className="mt-4">
             <Interaction card={card} value={response} onChange={(r) => { setResponse(r); setInvalid(null); }} onSubmit={submit} locked={done || phase === "compare"} parts={result?.parts} />
           </div>
-          {invalid && <p className="mt-2 text-sm font-medium text-reinforce" role="alert">{invalid}</p>}
+          {invalid && <p className="mt-2 text-sm font-medium text-almost" role="alert">{invalid}</p>}
 
           {hint && !done && card.hint && (
-            <p className="callout mt-4 bg-canvas text-[15px]"><span className="font-semibold">Hint: </span><Rich text={card.hint} /></p>
+            <p className="callout mt-4 bg-canvas text-[15px]" role="status"><span className="font-semibold">Hint: </span><Rich text={card.hint} /></p>
           )}
 
           {phase === "retry" && result && (
-            <div className="callout mt-4 border border-reinforce/30 bg-reinforce/5">
-              <p className="font-semibold text-reinforce">Not quite.</p>
+            <div className="callout mt-4 bg-almost/8" role="alert">
+              <p className="font-semibold text-almost">Not quite</p>
               <p className="mt-1 text-[15px]"><Rich text={result.message} /></p>
-              <p className="mt-2 text-sm text-muted">Adjust your answer and check again, or see the full reasoning.</p>
+              <p className="mt-2 text-sm text-muted">You have one more try.</p>
             </div>
           )}
 
           {phase === "compare" && i.kind === "explain" && (
             <div className="mt-4 space-y-3">
               <div className="callout bg-canvas">
-                <p className="text-xs font-bold uppercase tracking-wide text-muted">A complete answer</p>
+                <p className="text-sm font-semibold text-muted">A complete answer</p>
                 <p className="mt-1 text-[15px]"><Rich text={i.model} /></p>
               </div>
               <fieldset>
@@ -133,7 +137,7 @@ export function CardView({ card, slot, reason, onRecord, onNext, nextLabel = "Ne
                   const r = response as Extract<Response, { kind: "explain" }>;
                   const on = r.covered.includes(k);
                   return (
-                    <label key={k} className="mt-2 flex cursor-pointer items-start gap-3 rounded-xl border border-line p-3">
+                    <label key={k} className="mt-2 flex cursor-pointer items-start gap-3 rounded-lg border border-line p-3">
                       <input type="checkbox" className="mt-1 h-4 w-4 accent-[var(--color-brand)]" checked={on}
                         onChange={() => setResponse({ ...r, covered: on ? r.covered.filter((x) => x !== k) : [...r.covered, k] })} />
                       <span className="text-[15px]"><Rich text={p} /></span>
@@ -150,9 +154,9 @@ export function CardView({ card, slot, reason, onRecord, onNext, nextLabel = "Ne
               <button type="button" className="btn min-w-32" disabled={!hasAnswer(response)} onClick={submit}>
                 {i.kind === "explain" ? "Compare" : phase === "retry" ? "Check again" : "Check"}
               </button>
-              {card.hint && !hint && phase === "task" && <button type="button" className="btn-ghost" onClick={() => setHint(true)}>Hint</button>}
-              <button type="button" className="ml-auto text-sm font-semibold text-muted hover:text-ink" onClick={showMe}>
-                {phase === "retry" ? "Show the reasoning" : "Show me"}
+              {card.hint && !hint && <button type="button" className="btn-ghost" onClick={() => setHint(true)}>Hint</button>}
+              <button type="button" className="btn-text ml-auto" onClick={showMe}>
+                {phase === "retry" ? "Show the reasoning" : "I'm not sure, show me"}
               </button>
             </div>
           )}
@@ -160,49 +164,50 @@ export function CardView({ card, slot, reason, onRecord, onNext, nextLabel = "Ne
       )}
 
       {done && (
-        <section className="mt-5 space-y-4">
-          {skipped ? (
-            <p className="callout bg-canvas text-[15px]"><span className="font-semibold">Here&apos;s how it works.</span> Read it through once; this idea will come back on another problem.</p>
-          ) : result && (
-            <div className={`callout ${correct ? "bg-apply/8 border border-apply/25" : "border border-reinforce/30 bg-reinforce/5"}`}>
-              <p className={`font-semibold ${correct ? "text-apply" : "text-reinforce"}`}>
-                {correct ? (attempts > 1 || hint ? "Got there." : teaching ? "Yes." : "Right.") : teaching ? "Here's the idea." : "Not this time."}
-              </p>
-              <p className="mt-1 text-[15px]"><Rich text={result.message} /></p>
-            </div>
-          )}
+        <section className="mt-6 space-y-5">
+          <div ref={verdict} tabIndex={-1} role="status" className={`callout outline-none ${skipped ? "bg-canvas" : correct ? "bg-good/8" : "bg-almost/8"}`}>
+            {skipped ? (
+              <p className="text-[15px]"><span className="font-semibold">Here&apos;s how it works.</span> Read it through once. This idea will come back on another problem.</p>
+            ) : result && (
+              <>
+                <p className={`font-semibold ${correct ? "text-good" : "text-almost"}`}>
+                  {correct ? (attempts > 1 || hint ? "You got there" : "Correct") : teaching ? "Here's the idea" : "Not this time"}
+                </p>
+                <p className="mt-1 text-[15px]"><Rich text={result.message} /></p>
+              </>
+            )}
+          </div>
 
           <div>
             <p className="prose-card"><Rich text={card.explanation.summary} /></p>
             {card.explanation.steps && (
-              <ol className="mt-2 space-y-1 border-l-2 border-line pl-4 text-[15px]">
+              <ol className="mt-3 list-decimal space-y-1.5 pl-6 text-[15px] marker:text-muted">
                 {card.explanation.steps.map((s, k) => <li key={k}><Rich text={s} /></li>)}
               </ol>
             )}
           </div>
 
-          <div className="rounded-2xl px-5 py-4 text-white" style={{ backgroundImage: "linear-gradient(135deg, #312e81, var(--color-violet) 65%, var(--color-pink))" }}>
-            <p className="text-xs font-bold uppercase tracking-wide text-white/60">Remember</p>
-            <p className="mt-1 text-lg font-semibold leading-snug"><Rich text={card.takeaway} /></p>
-            <p className="mt-2 text-sm text-white/75"><span className="font-semibold text-white/90">Use it when: </span><Rich text={card.whenToUse} /></p>
+          <div className="border-t border-line pt-5">
+            <p className="text-lg font-semibold leading-relaxed"><span className="marker"><Rich text={card.takeaway} /></span></p>
+            <p className="mt-2 text-[15px] text-muted"><span className="font-semibold text-ink">Use it when: </span><Rich text={card.whenToUse} /></p>
           </div>
 
           {missId && onMissDetails && (
             <div>
-              <p className="text-sm font-semibold text-muted">What got in the way? <span className="font-normal">(optional, for your error log)</span></p>
+              <p className="text-sm font-semibold text-muted">What got in the way? <span className="font-normal">(optional)</span></p>
               <div className="mt-2 flex flex-wrap gap-2">
                 {ERROR_TYPES.filter((e) => e.value !== "out_of_time").map((e) => (
                   <button key={e.value} type="button" aria-pressed={errorType === e.value}
-                    className={`chip !px-3 !py-1.5 !text-sm ${errorType === e.value ? "!bg-ink !text-white" : ""}`}
+                    className={`chip min-h-9 !px-3 !text-sm hover:border-brand ${errorType === e.value ? "!border-brand !bg-brand/5 !text-brand" : ""}`}
                     onClick={() => { setErrorType(e.value); onMissDetails(missId, e.value); }}>{e.label}</button>
                 ))}
               </div>
             </div>
           )}
 
-          {messages.map((m) => <p key={m} className="rounded-xl border border-apply/30 bg-apply/5 px-4 py-2 text-sm font-semibold text-apply">{m}</p>)}
+          {messages.map((m) => <p key={m} className="text-sm font-semibold">{m}</p>)}
 
-          <button type="button" className="btn w-full" onClick={onNext} autoFocus>{nextLabel}</button>
+          <button type="button" className="btn w-full" onClick={onNext}>{nextLabel}</button>
           {footer}
         </section>
       )}

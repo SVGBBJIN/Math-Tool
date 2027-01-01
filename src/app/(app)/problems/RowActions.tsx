@@ -40,14 +40,14 @@ export function RowActions({
       )}
       {isParent && (
         <button
-          className="ml-auto text-danger"
+          className="ml-auto text-bad"
           disabled={pending}
           onClick={() => confirm("Delete this problem and its attempts?") && run(() => deleteProblem(id))}
         >
           Delete
         </button>
       )}
-      {error && <span className="w-full text-danger">{error}</span>}
+      {error && <span className="w-full text-bad">{error}</span>}
     </div>
   );
 }

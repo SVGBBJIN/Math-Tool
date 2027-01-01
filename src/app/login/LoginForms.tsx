@@ -11,13 +11,13 @@ export function LoginForms() {
   const signup = mode === "signup";
   return (
     <div className="card">
-      <div className="mb-4 grid grid-cols-2 rounded-xl bg-canvas p-1 text-sm font-semibold">
+      <div className="mb-4 grid grid-cols-2 rounded-lg bg-canvas p-1 text-sm font-semibold">
         {(["signin", "signup"] as const).map((m) => (
           <button
             key={m}
             type="button"
             onClick={() => setMode(m)}
-            className={`rounded-lg py-2 ${mode === m ? "bg-white shadow-sm" : "text-muted"}`}
+            className={`rounded-md py-2 ${mode === m ? "bg-white ring-1 ring-line" : "text-muted"}`}
           >
             {m === "signin" ? "Sign in" : "Parent sign-up"}
           </button>
